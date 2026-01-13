@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>包装印前检查·终极定制版</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --bg: #f3f4f6;
+            --card-bg: #ffffff;
+            --text: #1f2937;
+            --sub-text: #6b7280;
+            --border: #e5e7eb;
+            --success: #10b981;
+            --danger: #ef4444;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+        }
+
+        /* --- 界面样式 --- */
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: var(--card-bg);
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            padding: 30px;
+        }
+
+        h1 { margin: 0 0 10px 0; font-size: 24px; text-align: center; color: #1e293b; }
+        .subtitle { color: var(--sub-text); font-size: 14px; text-align: center; margin-bottom: 20px; }
+
+        .header-inputs {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+            padding: 20px;
+            background: #f8fafc;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+        @media (max-width: 600px) { .header-inputs { grid-template-columns: 1fr; } }
+
+        .input-group label { display: block; font-size: 12px; color: var(--sub-text); margin-bottom: 5px; font-weight: bold; }
+        .input-group input { width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px; box-sizing: border-box; }
+
+        .progress-bar-bg { height: 10px; background: #e2e8f0; border-radius: 5px; overflow: hidden; margin: 20px 0; }
+        .progress-bar-fill { height: 100%; background: var(--success); width: 0%; transition: width 0.3s; }
+
+        .checklist-section { margin-bottom: 30px; }
+        .section-header { 
+            background: #eff6ff; color: var(--primary); padding: 10px 15px; 
+            font-weight: bold; border-radius: 6px; margin-bottom: 10px; font-size: 16px;
+        }
+        .section-header.custom-header { background: #f0fdf4; color: var(--success); border: 1px dashed var(--success); }
+
+        .checklist-item {
+            display: flex; align-items: flex-start; padding: 12px 10px;
+            border-bottom: 1px solid var(--border); transition: 0.2s; position: relative;
+        }
+        .checklist-item:hover { background: #f9fafb; }
+        
+        .checkbox-custom {
+            width: 20px; height: 20px; margin-right: 15px; margin-top: 4px; cursor: pointer; accent-color: var(--primary); flex-shrink: 0;
+        }
+
+        .item-text { flex: 1; cursor: pointer; }
+        .item-title { font-weight: 600; font-size: 15px; color: #334155; }
+        .item-desc { 
+            font-size: 13px; color: #64748b; margin-top: 4px; line-height: 1.5; 
+            background: #fff; padding: 5px; border-radius: 4px; border: 1px dashed #e2e8f0; display: inline-block;
+        }
+        .item-desc strong { color: #dc2626; font-weight: normal; }
+
+        .completed .item-title { text-decoration: line-through; color: #94a3b8; }
+        .completed .item-desc { color: #cbd5e1; border-color: transparent; background: transparent; }
+
+        /* 自定义操作按钮 */
+        .custom-actions { display: flex; gap: 5px; margin-left: 10px; }
+        .btn-icon {
+            background: none; border: none; cursor: pointer; font-size: 16px; padding: 4px 8px; border-radius: 4px; transition: 0.2s;
+        }
+        .btn-edit { color: #3b82f6; } /* 蓝色编辑 */
+        .btn-edit:hover { background: #eff6ff; }
+        .btn-del { color: #ef4444; } /* 红色删除 */
+        .btn-del:hover { background: #fee2e2; }
+
+        .btn-add-custom {
+            width: 100%; padding: 12px; border: 2px dashed #cbd5e1; background: white; color: #64748b;
+            border-radius: 6px; cursor: pointer; font-weight: bold; margin-top: 10px; transition: 0.2s;
+        }
+        .btn-add-custom:hover { border-color: var(--primary); color: var(--primary); background: #eff6ff; }
+
+        .btn-area { display: flex; gap: 10px; margin-top: 30px; justify-content: flex-end; }
+        .btn { padding: 12px 24px; border-radius: 6px; cursor: pointer; border: none; font-weight: bold; font-size: 14px; transition: 0.2s; }
+        .btn-img { background: #4f46e5; color: white; }
+        .btn-img:hover { background: #4338ca; }
+        .btn-reset { background: white; border: 1px solid #ef4444; color: #ef4444; }
+
+        /* --- A4 导出模板 (隐藏) --- */
+        #export-canvas {
+            position: fixed; top: -9999px; left: -9999px;
+            width: 794px; min-height: 1123px; /* A4 尺寸 */
+            background: white; padding: 40px; box-sizing: border-box; color: #1e293b;
+        }
+        .a4-header { border-bottom: 3px solid #1e293b; padding-bottom: 10px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: flex-end; }
+        .a4-title { font-size: 28px; font-weight: 900; margin: 0; }
+        .a4-meta { text-align: right; font-size: 12px; color: #64748b; }
+        .a4-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; column-gap: 40px; }
+        .a4-section { margin-bottom: 15px; break-inside: avoid; }
+        .a4-section-title { font-size: 14px; font-weight: bold; color: white; background: #334155; padding: 4px 8px; border-radius: 4px; margin-bottom: 8px; display: inline-block; }
+        .a4-item { display: flex; align-items: flex-start; margin-bottom: 8px; font-size: 12px; border-bottom: 1px solid #f1f5f9; padding-bottom: 4px; }
+        .a4-checkbox { width: 12px; height: 12px; border: 1px solid #cbd5e1; border-radius: 2px; margin-right: 8px; margin-top: 2px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .a4-checkbox.checked { background: #10b981; border-color: #10b981; color: white; font-size: 10px; }
+        .a4-checkbox.checked::after { content: '✓'; }
+        .a4-desc { color: #64748b; font-size: 11px; margin-top: 2px; }
+        .a4-footer { margin-top: 30px; padding-top: 10px; border-top: 1px solid #cbd5e1; display: flex; justify-content: space-between; font-size: 12px; color: #94a3b8; }
+        .signature-box { width: 150px; border-bottom: 1px solid #000; display: inline-block; }
+
+        /* Loading */
+        #loading { position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(255,255,255,0.95); display: none; justify-content: center; align-items: center; z-index: 999; flex-direction: column; }
+        .spinner { border: 4px solid #f3f3f3; border-top: 4px solid #3498db; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>📦 包装印前检查·终极定制版</h1>
+        <div class="subtitle">详细参数 | 自定义备注 | A4 报告生成</div>
+    </header>
+
+    <div class="header-inputs">
+        <div class="input-group">
+            <label>🏷️ 项目名称</label>
+            <input type="text" id="p-name" placeholder="例如：每日坚果 250g 礼盒" oninput="saveState()">
+        </div>
+        <div class="input-group">
+            <label>👤 设计师/检查人</label>
+            <input type="text" id="p-user" placeholder="姓名" oninput="saveState()">
+        </div>
+        <div class="input-group">
+            <label>📅 日期</label>
+            <input type="date" id="p-date" onchange="saveState()">
+        </div>
+    </div>
+
+    <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="progress-bar"></div>
+    </div>
+
+    <!-- 标准列表区域 -->
+    <div id="checklist-render-area"></div>
+
+    <!-- 自定义列表区域 -->
+    <div class="checklist-section">
+        <div class="section-header custom-header">✨ 特殊/自定义检查项 (Custom)</div>
+        <div id="custom-render-area"></div>
+        <button class="btn-add-custom" onclick="addCustomItem()">+ 添加检查项 (支持自定义小字)</button>
+    </div>
+
+    <div class="btn-area">
+        <button class="btn btn-reset" onclick="resetAll()">🗑️ 清空重置</button>
+        <button class="btn btn-img" onclick="generateImage()">📷 生成 A4 检查报告</button>
+    </div>
+</div>
+
+<!-- A4 导出模板 (隐藏) -->
+<div id="export-canvas">
+    <div class="a4-header">
+        <div>
+            <h1 class="a4-title">CHECKLIST REPORT</h1>
+            <div style="font-size:14px; margin-top:5px; font-weight:bold;">包装设计印前检查表</div>
+        </div>
+        <div class="a4-meta">
+            <div>项目：<span id="a4-p-name"></span></div>
+            <div>检查人：<span id="a4-p-user"></span></div>
+            <div>日期：<span id="a4-p-date"></span></div>
+        </div>
+    </div>
+    <div class="a4-grid" id="a4-content"></div>
+    <div class="a4-footer">
+        <div>Generated by Pre-press Check System</div>
+        <div>最终签字确认：<span class="signature-box"></span></div>
+    </div>
+</div>
+
+<div id="loading">
+    <div class="spinner"></div>
+    <div style="margin-top:15px; color:#555;">正在排版并生成图片...</div>
+</div>
+
+<script>
+    // --- 1. 标准数据源 ---
+    const standardData = [
+        {
+            title: "🛑 结构与刀模 (Structure)",
+            items: [
+                { id: "s1", title: "刀模线属性", desc: "必须是<strong>单色专色</strong>，并设置为<strong>叠印描边</strong>，且锁定。" },
+                { id: "s2", title: "尺寸与纸厚", desc: "确认内径/外径。瓦楞/硬纸板需扣减 2-5mm 纸厚。" },
+                { id: "s3", title: "出血 (Bleed)", desc: "常规 ≥3mm；瓦楞/对裱 ≥5mm-7mm。防止露白。" },
+                { id: "s4", title: "粘口与方向", desc: "粘口无油墨；确认盒子开口方向、插舌位置正确。" }
+            ]
+        },
+        {
+            title: "🎨 颜色与图像 (Color)",
+            items: [
+                { id: "c1", title: "CMYK 模式", desc: "全文档 CMYK。链接图无 RGB。无四色黑文字。" },
+                { id: "c2", title: "图片精度", desc: "位图 ≥300dpi。线条稿 ≥1200dpi。" },
+                { id: "c3", title: "黑色与叠印", desc: "小黑字(K100)必须叠印；白色字严禁叠印；大黑底用富黑。" }
+            ]
+        },
+        {
+            title: "⚖️ 法规与文案 (Legal)",
+            items: [
+                { id: "l1", title: "净含量字符高度", desc: "<50g:2mm | 50-200g:3mm | 200-1kg:4mm | >1kg:6mm。" },
+                { id: "l2", title: "强制标识", desc: "配料表、SC证号、产地、标准号、过敏原、保质期。" },
+                { id: "l3", title: "条形码", desc: "必须扫码测试。建议≥80%缩放，左右留白充足。" },
+                { id: "l4", title: "拼写复核", desc: "倒序朗读检查。英文连字符检查。" }
+            ]
+        },
+        {
+            title: "🛠️ 工艺与输出 (Output)",
+            items: [
+                { id: "o1", title: "字体转曲", desc: "Create Outlines。防止字体缺失。" },
+                { id: "o2", title: "特殊工艺层", desc: "烫金/UV/击凸在独立专色图层，并标色。" },
+                { id: "p1", title: "1:1 实物打样", desc: "打印剪裁，确认实际大小、阅读体验和手感。" }
+            ]
+        }
+    ];
+
+    // --- 2. 状态管理 ---
+    let appState = {
+        name: '', user: '', date: new Date().toISOString().split('T')[0],
+        checks: {},
+        customItems: [] // 结构: [{id, title, desc}]
+    };
+
+    // --- 3. 初始化 ---
+    function init() {
+        const saved = localStorage.getItem('pkg_custom_state_v2');
+        if(saved) appState = JSON.parse(saved);
+
+        document.getElementById('p-name').value = appState.name;
+        document.getElementById('p-user').value = appState.user;
+        document.getElementById('p-date').value = appState.date;
+
+        renderStandard();
+        renderCustom();
+        updateProgress();
+    }
+
+    // --- 4. 渲染逻辑 ---
+    function renderStandard() {
+        const container = document.getElementById('checklist-render-area');
+        container.innerHTML = '';
+        standardData.forEach(section => {
+            const secDiv = document.createElement('div');
+            secDiv.className = 'checklist-section';
+            secDiv.innerHTML = `<div class="section-header">${section.title}</div>`;
+            section.items.forEach(item => {
+                secDiv.appendChild(createItemDOM(item, false));
+            });
+            container.appendChild(secDiv);
+        });
+    }
+
+    function renderCustom() {
+        const container = document.getElementById('custom-render-area');
+        container.innerHTML = '';
+        if(appState.customItems.length === 0) {
+            container.innerHTML = '<div style="color:#9ca3af; font-size:13px; margin-bottom:10px; font-style:italic;">暂无自定义项</div>';
+            return;
+        }
+        appState.customItems.forEach((item, index) => {
+            container.appendChild(createItemDOM(item, true, index));
+        });
+    }
+
+    function createItemDOM(item, isCustom, index) {
+        const isChecked = appState.checks[item.id] || false;
+        const div = document.createElement('div');
+        div.className = `checklist-item ${isChecked ? 'completed' : ''}`;
+        
+        // 自定义项显示 desc，如果 desc 为空则不显示
+        const descHtml = item.desc ? `<div class="item-desc">${item.desc}</div>` : '';
+        
+        // 自定义项的操作按钮
+        let actionsHtml = '';
+        if (isCustom) {
+            actionsHtml = `
+                <div class="custom-actions">
+                    <button class="btn-icon btn-edit" title="编辑" onclick="editCustom(${index})">✎</button>
+                    <button class="btn-icon btn-del" title="删除" onclick="deleteCustom(${index})">×</button>
+                </div>
+            `;
+        }
+
+        div.innerHTML = `
+            <input type="checkbox" class="checkbox-custom" id="${item.id}" 
+                ${isChecked ? 'checked' : ''} onchange="toggle('${item.id}')">
+            <div class="item-text" onclick="document.getElementById('${item.id}').click()">
+                <div class="item-title">${item.title}</div>
+                ${descHtml}
+            </div>
+            ${actionsHtml}
+        `;
+        return div;
+    }
+
+    // --- 5. 交互逻辑 (添加/编辑) ---
+    function toggle(id) {
+        appState.checks[id] = !appState.checks[id];
+        renderStandard();
+        renderCustom();
+        saveState();
+    }
+
+    function addCustomItem() {
+        const title = prompt("步骤 1/2：请输入检查项【标题】\n（例如：瓶盖颜色）");
+        if(title) {
+            const desc = prompt("步骤 2/2：请输入检查项【备注/小字参数】（选填）\n（例如：确认是 Pantone 485C）", "");
+            const newId = 'cust_' + Date.now();
+            appState.customItems.push({ id: newId, title: title, desc: desc || "" });
+            renderCustom();
+            saveState();
+        }
+    }
+
+    function editCustom(index) {
+        const item = appState.customItems[index];
+        const newTitle = prompt("修改标题：", item.title);
+        if (newTitle !== null) { // 用户没有点取消
+            const newDesc = prompt("修改备注小字：", item.desc);
+            if (newDesc !== null) {
+                appState.customItems[index].title = newTitle;
+                appState.customItems[index].desc = newDesc;
+                renderCustom();
+                saveState();
+            }
+        }
+    }
+
+    function deleteCustom(index) {
+        if(confirm("确定删除这个检查项吗？")) {
+            const id = appState.customItems[index].id;
+            delete appState.checks[id]; 
+            appState.customItems.splice(index, 1);
+            renderCustom();
+            saveState();
+        }
+    }
+
+    function saveState() {
+        appState.name = document.getElementById('p-name').value;
+        appState.user = document.getElementById('p-user').value;
+        appState.date = document.getElementById('p-date').value;
+        updateProgress();
+        localStorage.setItem('pkg_custom_state_v2', JSON.stringify(appState));
+    }
+
+    function updateProgress() {
+        let total = 0, checked = 0;
+        standardData.forEach(s => s.items.forEach(i => { total++; if(appState.checks[i.id]) checked++; }));
+        appState.customItems.forEach(i => { total++; if(appState.checks[i.id]) checked++; });
+        const pct = total === 0 ? 0 : Math.round((checked/total)*100);
+        document.getElementById('progress-bar').style.width = pct + '%';
+    }
+
+    function resetAll() {
+        if(confirm("警告：将清空所有内容（包括自定义项）。\n确定吗？")) {
+            localStorage.removeItem('pkg_custom_state_v2');
+            appState = { name:'', user:'', date: new Date().toISOString().split('T')[0], checks:{}, customItems:[] };
+            init();
+        }
+    }
+
+    // --- 6. 生成 A4 核心逻辑 ---
+    function generateImage() {
+        const loading = document.getElementById('loading');
+        loading.style.display = 'flex';
+
+        // 填充 A4 头部
+        document.getElementById('a4-p-name').textContent = appState.name || '未命名项目';
+        document.getElementById('a4-p-user').textContent = appState.user || '-';
+        document.getElementById('a4-p-date').textContent = appState.date;
+
+        const a4Content = document.getElementById('a4-content');
+        a4Content.innerHTML = '';
+
+        // 辅助函数：生成A4区块
+        const appendSectionToA4 = (title, items) => {
+            if(items.length === 0) return;
+            const secDiv = document.createElement('div');
+            secDiv.className = 'a4-section';
+            let itemsHtml = '';
+            items.forEach(item => {
+                const isChecked = appState.checks[item.id];
+                itemsHtml += `
+                    <div class="a4-item">
+                        <div class="a4-checkbox ${isChecked ? 'checked' : ''}"></div>
+                        <div>
+                            <div style="font-weight:bold; color:${isChecked ? '#10b981' : '#1e293b'}">${item.title}</div>
+                            <div class="a4-desc">${item.desc || ''}</div>
+                        </div>
+                    </div>`;
+            });
+            secDiv.innerHTML = `<div class="a4-section-title">${title}</div><div>${itemsHtml}</div>`;
+            a4Content.appendChild(secDiv);
+        };
+
+        // 1. 添加标准项
+        standardData.forEach(section => appendSectionToA4(section.title, section.items));
+
+        // 2. 添加自定义项 (如果有)
+        if(appState.customItems.length > 0) {
+            appendSectionToA4("✨ 特殊/自定义检查项", appState.customItems);
+        }
+
+        // 3. 截图
+        setTimeout(() => {
+            const exportEl = document.getElementById('export-canvas');
+            exportEl.style.position = 'absolute';
+            exportEl.style.top = '0';
+            exportEl.style.left = '0';
+            exportEl.style.zIndex = '-1';
+
+            html2canvas(exportEl, { scale: 2, useCORS: true }).then(canvas => {
+                exportEl.style.position = 'fixed';
+                exportEl.style.top = '-9999px';
+                
+                const link = document.createElement('a');
+                link.download = `包装检查单_${appState.name || 'Checklist'}.jpg`;
+                link.href = canvas.toDataURL('image/jpeg', 0.9);
+                link.click();
+                loading.style.display = 'none';
+            }).catch(e => {
+                alert("生成失败，请使用浏览器打印功能 (Ctrl+P)");
+                loading.style.display = 'none';
+            });
+        }, 800);
+    }
+
+    init();
+</script>
+</body>
+</html>
